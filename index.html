@@ -4,59 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7e3e4">
 <title>75rats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono&display=swap">
 <style>
+  :root { --page: #f7e3e4; --ink: #3a2c2e; --pink: #b13a5f; --soft: #7b6063; --faint: #b98f94; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 20px 16px 60px; background: #f6f3ee; color: #26302b; font: 16px/1.45 system-ui, sans-serif; }
-  main, header, form { max-width: 900px; margin: 0 auto; }
-  header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-  h1 { font-size: 22px; margin: 0 auto 0 0; }
-  h2 { font-size: 20px; margin: 0; }
-  #people { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
-  .card, form { background: #fff; border: 1px solid #e2dcd2; border-radius: 14px; padding: 16px; }
-  form { max-width: 440px; }
-  .muted { color: #66706a; font-size: 14px; margin: 2px 0 12px; }
-  .rule { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid #eee9e0; }
-  .rule input { width: 22px; height: 22px; accent-color: #2f7d5b; flex: none; }
-  .grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; margin-top: 14px; }
-  .grid button { aspect-ratio: 1; min-width: 0; padding: 0; font-size: 9px; border: 0; border-radius: 4px; background: #ebe6dc; color: #26302b; }
-  .grid .full { background: #2f7d5b; color: #fff; }
-  .grid .part { background: #b9dcc9; }
-  .grid .missed { background: #efc3b4; }
-  .grid .open { outline: 2px solid #26302b; }
-  .grid button:disabled { color: #8b8f8a; }
-  form label { display: block; margin-top: 12px; font-weight: 600; }
-  form input, form textarea, .card textarea { width: 100%; font: inherit; padding: 9px; margin-top: 6px; border: 1px solid #bfb8ab; border-radius: 8px; }
-  button { font: inherit; cursor: pointer; border: 1px solid #bfb8ab; background: #fff; color: inherit; border-radius: 8px; padding: 7px 12px; }
-  button.main { background: #2f7d5b; border-color: #2f7d5b; color: #fff; }
-  .card img { display: block; width: 100%; border-radius: 10px; margin-top: 12px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  #message { max-width: 900px; margin: 0 auto 12px; color: #a3371c; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 "DM Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: lowercase; overflow-x: clip; }
+  #page { max-width: 430px; margin: 0 auto; padding: 32px 26px 48px; }
+  h1 { font-size: 21px; font-weight: 400; line-height: 1.3; letter-spacing: .5px; margin: 0; }
+  h2 { font-size: 15px; font-weight: 400; margin: 0; }
+  /* 88 characters wide, sized to fill the page and run off its right edge */
+  #lily { margin: 48px -26px 26px; overflow: hidden; white-space: pre; user-select: none; -webkit-user-select: none;
+    font: calc(min(100vw, 430px) / 52.8)/1.108 "DM Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: none; }
+  #lily b { font-weight: 400; color: #dd93a9; } #lily i { font-style: normal; color: #e8b3c1; } #lily u { text-decoration: none; color: #d9b3ba; }
+  body:has(#setup:not([hidden]), #settings:not([hidden])) #lily { display: none; }
+  body:has(#setup:not([hidden]), #settings:not([hidden])) h1 { margin-bottom: 40px; }
+  body:has(#settings:not([hidden])) #openSettings { display: none; }
+  @media (min-width: 500px) { #lily { -webkit-mask: linear-gradient(90deg, #000 72%, transparent); mask: linear-gradient(90deg, #000 72%, transparent); } }
+  .row { display: flex; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(15, 1fr); margin: 10px -7px 18px; }
+  .grid button { min-width: 0; min-height: 0; height: 27px; padding: 0; border: 0; background: none; color: var(--pink); line-height: 27px; }
+  .grid .missed, .grid .now { color: var(--ink); }
+  .grid button:disabled { color: var(--faint); cursor: default; }
+  .grid .open { box-shadow: inset 0 -1px var(--ink); }
+  .rule { display: flex; gap: 10px; min-height: 36px; align-items: center; position: relative; overflow-wrap: anywhere; }
+  .rule input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .rule input:disabled { cursor: default; }
+  .rule span:first-of-type { white-space: pre; flex: none; }
+  .rule span:first-of-type::before { content: "[ ]"; }
+  .rule input:checked + span { color: var(--pink); }
+  .rule input:checked + span::before { content: "[x]"; }
+  .rule input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+  button { font: inherit; color: inherit; text-transform: inherit; cursor: pointer; border: 0; background: none; padding: 0; min-height: 44px; border-radius: 0; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .key::before { content: "["; } .key::after { content: "]"; }
+  .key { color: var(--soft); } .key.main { color: var(--pink); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; }
+  .card textarea, form input, form textarea { display: block; width: 100%; font: 16px/1.5 "DM Mono", ui-monospace, Menlo, Consolas, monospace; color: inherit; background: none; border: 0; border-bottom: 1px dashed var(--faint); border-radius: 0; padding: 8px 0; margin: 6px 0 0; }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  form label { display: block; margin-top: 18px; color: var(--soft); }
+  form label input, form label textarea { color: var(--ink); }
+  .card + .card { margin-top: 22px; }
+  .peek { width: 100%; text-align: left; align-items: center; }
+  .card img { display: block; width: 100%; margin-top: 14px; }
+  .muted { color: var(--soft); margin: 4px 0 0; }
+  .note { margin: 10px 0 0; text-transform: none; overflow-wrap: anywhere; }
+  footer { margin-top: 34px; }
+  #message { color: var(--pink); margin: 0; } #message:not(:empty) { margin: 0 0 18px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header>
-  <h1>75rats</h1>
-  <button id="openSettings" hidden>My rules</button>
-  <button id="signOut" hidden>Sign out</button>
-</header>
+<div id="page">
+<header><h1>75rats</h1></header>
+<pre id="lily" aria-hidden="true">                                         <b>o</b>
+                                         <b>|</b>
+                                         <b>|</b>
+                                         <b>|                             /o</b>
+                                  <b>o      |               |o           // o</b>
+                    <b>o             |      ||              |           //   |</b>
+                    <b>|             |       |              |          ||    |</b>
+                    <b>||            |       |             ||          |     ||</b>
+                     <b>|            ||      |             |          ||      |</b>
+                     <b>|             |       |            |          |       |</b>
+                  <b>o   |            |       |            |          |       |</b>
+                  <b>|   |            ||      ||           |          |       |</b>
+                  <b>||   |            |       ||          ||        ||       |           |</b>
+                   <b>|   ||           ||       |           |        |        |          ||</b>
+                   <b>||   |            |       \\          |        |        |          |</b>
+         <b>o          |    \            |       \\         ||       |       |          /</b>
+         <b>||         ||    \           \\       \\         |       |       |         //</b>
+          <b>|          |    \\           \\       \\        ||      |      ||        //</b>
+          <b>||          |    \\           \\       \\        |      |      |       ///</b>
+           <b>|          \\     \\          \\        \\      ||     |     ||      //</b>
+            <b>|          \\     \\          \\\       \\</b>     <i>:::</i>    <b>||    |      //</b>
+            <b>\\  o       \\      \\          \\</b>        <i>''''::::: ''*%*''::::::''''</i>     <b>//</b>
+             <b>\\  |       \\      \\\         \\\</b>    <i>*''**%%%**:::::''':::*%%%%**'**</i> <b>///</b>
+              <b>\\ |        \\       \\\\         \\\</b>   <i>::::::*%%##:::**:::%%***::::'</i><b>//</b>
+               <b>\\||         \\        \\\\        \</b><i>::::****:::::::::##:%##:::::**::::</i>
+                <b>\\||         \\\         \\\-__</b> <i>''':::::::::####::::#:%##:#%%%%%%%**'''</i><b>-</b>
+                  <b>\|           \\\\</b>           <i>''':::::**##::::::::::::##::%##*::*****%''</i>
+                   <b>\\\            \\\\</b>       <i>':::::***%%:::######%#</i><b>/</b><i>#::####:::%%%%%::::*</i>
+                 <b>o  \\\\              ""---</b><i>'::::**%%%%%::*#%%%%##::::::::::::##**%****%*</i>
+                 <b>||  \\\\\\</b>              <i>'''**%%*****::**%%%%##::</i>  <u>|</u><i>::::::##::::::::*:::</i>
+                  <b>||  \\\ \\\-___</b>       <i>''*%%**:</i><b>-</b><i>::::**%***##:::</i>   <u>|||</u>  <b>\</b><i>:::**%%%**::  :</i>
+                   <b>|    \\\     """""--</b><i>''%%*:   ::***%%*:::::::</i>     <u>||</u>    <b>\</b><i>::***%%%*::</i><b>_</b>
+                   <b>\\     \\\ o</b>      <i>''***'    ::**%%**::</i><b>//</b>         <u>||</u>      <i>::::***%*::</i><b>"</b>
+                    <b>\\      \\|-__</b>   <i>'%</i> <b>____--"</b><i>'**%**::</i><b>//</b>           <u>|||</u>      <i>::::::**%*:</i>
+                     <b>\\\      || """"""""</b>     <i>''%%*:::</i><b>/</b>              <u>||</u>          <b>\</b><i>:::*%*</i>
+                       <b>\\\     |\          //</b><i>''%*':::</i>                <u>|||</u>           <b>\\</b><i>:*%</i>
+                         <b>\\\\   \\    ___///</b><i>''*'''</i><b>/</b>                   <u>||\</u>             <i>''</i>
+                            <b>"""--\\-"""</b>     <i>'%'</i><b>/</b>                       <u>\\\</u>             <i>'</i>
+                                   <b>\\-___--</b><i>'%'</i>                          <u>\\</u>
+                                           <i>*</i>                            <u>\\\</u></pre>
 <p id="message" role="status"></p>
 
 <form id="setup" hidden>
   <h2>Connect this browser</h2>
-  <label>Firebase config <textarea name="config" rows="9" spellcheck="false" required placeholder="Paste the whole firebaseConfig block"></textarea></label>
+  <label>Firebase config <textarea name="config" rows="9" spellcheck="false" autocapitalize="off" required placeholder="paste the whole block here"></textarea></label>
   <p class="muted">Saved only in this browser. If someone sent you a setup link, open that instead.</p>
-  <div class="actions"><button class="main">Connect</button></div>
+  <div class="actions"><button class="key main">Connect</button></div>
 </form>
 
 <form id="login" hidden>
   <label>Email <input name="email" type="email" autocomplete="username" required></label>
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
   <div class="actions">
-    <button class="main">Sign in</button>
-    <button type="button" id="reset">Set or reset password</button>
-    <button type="button" id="forget">Change Firebase config</button>
+    <button class="key main">Sign in</button>
+    <button type="button" class="key" id="reset">Set or reset password</button>
+    <button type="button" class="key" id="forget">Change Firebase config</button>
   </div>
 </form>
 
@@ -67,13 +127,18 @@
   <label>Daily rules, one per line <textarea name="rules" rows="7" required></textarea></label>
   <p class="muted">New rules apply from today. Days you already logged keep their old rules.</p>
   <div class="actions">
-    <button class="main">Save</button>
-    <button type="button" id="cancel">Cancel</button>
-    <button type="button" id="copyLink">Copy setup link</button>
+    <button class="key main">Save</button>
+    <button type="button" class="key" id="cancel">Cancel</button>
+    <button type="button" class="key" id="copyLink">Copy setup link</button>
   </div>
 </form>
 
 <main id="people"></main>
+<footer class="actions">
+  <button id="openSettings" class="key" hidden>my rules</button>
+  <button id="signOut" class="key" hidden>sign out</button>
+</footer>
+</div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -136,6 +201,7 @@ const people = {};      // uid -> { name, start, rules }
 const days = {};        // uid -> { "2027-01-01": { items, note, photo } }
 const openDay = {};     // uid -> date being looked at (today if empty)
 const photos = {};      // photos opened since the page loaded
+const friendOpen = {};  // uid -> true while that friend's details are open
 let me = null;
 let listeners = [];
 
@@ -199,20 +265,20 @@ function photoArea(uid, date, canEdit) {
   const ref = doc(db, "people", uid, "photos", date);
   const row = el("div", { className: "actions" });
   if (version && !photos[key]) {
-    const show = el("button", { textContent: "Show photo" });
+    const show = el("button", { className: "key", textContent: "Show photo" });
     show.onclick = async () => {
       try { photos[key] = (await getDoc(ref)).data()?.data; render(); } catch (error) { failed(error); }
     };
     row.append(show);
   }
   if (version && photos[key]) {
-    const hide = el("button", { textContent: "Hide photo" });
+    const hide = el("button", { className: "key", textContent: "Hide photo" });
     hide.onclick = () => { delete photos[key]; render(); };
     row.append(hide);
   }
   if (canEdit) {
     const file = el("input", { type: "file", accept: "image/*", hidden: true });
-    const add = el("button", { textContent: version ? "Replace photo" : "Add photo" });
+    const add = el("button", { className: "key", textContent: version ? "Replace photo" : "Add photo" });
     add.onclick = () => file.click();
     file.onchange = async () => {
       if (!file.files[0]) return;
@@ -225,7 +291,7 @@ function photoArea(uid, date, canEdit) {
     };
     row.append(file, add);
     if (version) {
-      const remove = el("button", { textContent: "Delete photo" });
+      const remove = el("button", { className: "key", textContent: "Delete photo" });
       remove.onclick = async () => {
         try { await deleteDoc(ref); await saveDay(date, { photo: 0 }); } catch (error) { failed(error); }
       };
@@ -233,6 +299,15 @@ function photoArea(uid, date, canEdit) {
     }
   }
   return photos[key] && version ? [el("img", { src: photos[key], alt: "Photo for " + pretty(date) }), row] : [row];
+}
+
+// One character per day: x full, / part, - missed, @ today, . still to come.
+function mark(uid, date) {
+  if (date > today()) return [".", "", "to come"];
+  const done = itemsFor(uid, date).filter(item => item.done).length;
+  if (isFull(uid, date)) return ["x", "", "full"];
+  if (date === today()) return ["@", "now", "today"];
+  return done ? ["/", "", "part done"] : ["-", "missed", "missed"];
 }
 
 function card(uid) {
@@ -245,43 +320,65 @@ function card(uid) {
   const { full, streak } = stats(uid);
   const started = person.start <= today();
   const canEdit = mine && date <= today();
-
-  const node = el("section", { className: "card" },
-    el("h2", { textContent: person.name + (mine ? " (you)" : "") }),
-    el("p", { className: "muted", textContent: started
-      ? `${full} of ${LENGTH} days complete · streak ${streak}`
-      : `Starts ${pretty(person.start)}` }),
-    el("strong", { textContent: `Day ${daysBetween(person.start, date) + 1} · ${date === today() ? "Today" : pretty(date)}` }));
-
   const items = itemsFor(uid, date);
-  items.forEach((item, i) => {
-    const box = el("input", { type: "checkbox", checked: item.done, disabled: !canEdit });
-    box.onchange = () => saveDay(date, { items: items.map((x, j) => j === i ? { ...x, done: box.checked } : x) });
-    node.append(el("label", { className: "rule" }, box, item.text));
-  });
+  const node = el("section", { className: "card" });
 
-  const note = days[uid]?.[date]?.note || "";
-  if (canEdit) {
-    const area = el("textarea", { id: "note", rows: 2, maxLength: 500, value: note, placeholder: "Note for the day (your friend sees this)" });
-    area.dataset.date = date;
-    area.onchange = () => saveDay(date, { note: area.value.trim() });
-    node.append(area);
-  } else if (note) {
-    node.append(el("p", { textContent: "“" + note + "”" }));
+  if (!mine) {
+    const now = itemsFor(uid, today());
+    const done = now.filter(item => item.done).length;
+    const bar = now.length <= 8 ? `[${"x".repeat(done)}${"-".repeat(now.length - done)}] ` : "";
+    const over = today() > last;
+    const peek = el("button", { className: "row peek" },
+      el("span", { textContent: person.name }),
+      el("span", { textContent: !started ? `starts ${pretty(person.start)}` : over ? `${full} of ${LENGTH} full` : `${bar}${done} of ${now.length} today` }));
+    peek.setAttribute("aria-expanded", String(!!friendOpen[uid]));
+    peek.onclick = () => { friendOpen[uid] = !friendOpen[uid]; render(); };
+    node.append(peek);
+    if (!friendOpen[uid]) return node;
   }
 
-  node.append(...photoArea(uid, date, canEdit));
+  node.append(el("div", { className: "row" },
+    el("span", { textContent: `${mine ? person.name + ", " : ""}day ${daysBetween(person.start, date) + 1}` }),
+    el("span", { textContent: started ? `${full} full, ${streak} in a row` : `starts ${pretty(person.start)}` })));
 
   const grid = el("div", { className: "grid" });
   for (let i = 0; i < LENGTH; i++) {
     const d = addDays(person.start, i);
-    const done = itemsFor(uid, d).filter(x => x.done).length;
-    const state = d > today() ? "" : isFull(uid, d) ? "full" : done ? "part" : d < today() ? "missed" : "";
-    const cell = el("button", { className: state + (d === date ? " open" : ""), textContent: i + 1, title: pretty(d), disabled: d > today() });
+    const [sign, look, meaning] = mark(uid, d);
+    const cell = el("button", { className: look + (d === date && d !== today() ? " open" : ""), textContent: sign, disabled: d > today() });
+    cell.setAttribute("aria-label", `day ${i + 1}, ${pretty(d)}, ${meaning}`);
     cell.onclick = () => { openDay[uid] = d === today() ? null : d; render(); };
     grid.append(cell);
   }
   node.append(grid);
+
+  if (started && date !== today()) {
+    const line = el("div", { className: "row", style: "align-items: center" }, el("span", { className: "muted", textContent: pretty(date) }));
+    if (today() <= last) {
+      const back = el("button", { className: "key", textContent: "back to today" });
+      back.onclick = () => { openDay[uid] = null; render(); };
+      line.append(back);
+    }
+    node.append(line);
+  }
+
+  items.forEach((item, i) => {
+    const box = el("input", { type: "checkbox", checked: item.done, disabled: !canEdit });
+    box.onchange = () => saveDay(date, { items: items.map((x, j) => j === i ? { ...x, done: box.checked } : x) });
+    node.append(el("label", { className: "rule" }, box, el("span"), el("span", { textContent: item.text })));
+  });
+
+  const note = days[uid]?.[date]?.note || "";
+  if (canEdit) {
+    const area = el("textarea", { id: "note", rows: 2, maxLength: 500, value: note, placeholder: "note, your friend sees this" });
+    area.setAttribute("aria-label", "Note for the day");
+    area.dataset.date = date;
+    area.onchange = () => saveDay(date, { note: area.value.trim() });
+    node.append(area);
+  } else if (note) {
+    node.append(el("p", { className: "note", textContent: "“" + note + "”" }));
+  }
+  node.append(...photoArea(uid, date, canEdit));
   return node;
 }
 
@@ -353,7 +450,7 @@ $("signOut").onclick = () => signOut(auth);
 onAuthStateChanged(auth, user => {
   listeners.forEach(stop => stop());
   listeners = [];
-  for (const store of [people, days, openDay, photos]) for (const key in store) delete store[key];
+  for (const store of [people, days, openDay, photos, friendOpen]) for (const key in store) delete store[key];
   me = user?.uid || null;
   $("login").hidden = !!user;
   $("signOut").hidden = $("openSettings").hidden = !user;

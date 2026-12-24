@@ -8,59 +8,103 @@
 <title>75rats</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap">
 <style>
-  :root { --page: #f7e3e4; --ink: #3a2c2e; --pink: #b13a5f; --soft: #7b6063; --faint: #b98f94; }
+  :root { --page: #f7e3e4; --panel: #fdf3f3; --line: #dcb4ba; --tint: #f4cfd7; --ink: #3a2c2e; --pink: #a93257; --soft: #735a5d; --mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 "DM Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: lowercase; overflow-x: clip; }
-  #page { max-width: 430px; margin: 0 auto; padding: 32px 26px 48px; }
-  h1 { font-size: 21px; font-weight: 400; line-height: 1.3; letter-spacing: .5px; margin: 0; }
-  h2 { font-size: 15px; font-weight: 400; margin: 0; }
-  /* 88 characters wide, sized to fill the page and run off its right edge */
-  #lily { margin: 48px -26px 26px; overflow: hidden; white-space: pre; user-select: none; -webkit-user-select: none;
-    font: calc(min(100vw, 430px) / 52.8)/1.108 "DM Mono", ui-monospace, Menlo, Consolas, monospace; text-transform: none; }
-  #lily b { font-weight: 400; color: #dd93a9; } #lily i { font-style: normal; color: #e8b3c1; } #lily u { text-decoration: none; color: #d9b3ba; }
-  body:has(#setup:not([hidden]), #settings:not([hidden])) #lily { display: none; }
-  body:has(#setup:not([hidden]), #settings:not([hidden])) h1 { margin-bottom: 40px; }
-  body:has(#settings:not([hidden])) #openSettings { display: none; }
-  @media (min-width: 500px) { #lily { -webkit-mask: linear-gradient(90deg, #000 72%, transparent); mask: linear-gradient(90deg, #000 72%, transparent); } }
-  .row { display: flex; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; }
-  .grid { display: grid; grid-template-columns: repeat(15, 1fr); margin: 10px -7px 18px; }
-  .grid button { min-width: 0; min-height: 0; height: 27px; padding: 0; border: 0; background: none; color: var(--pink); line-height: 27px; }
-  .grid .missed, .grid .now { color: var(--ink); }
-  .grid button:disabled { color: var(--faint); cursor: default; }
-  .grid .open { box-shadow: inset 0 -1px var(--ink); }
-  .rule { display: flex; gap: 10px; min-height: 36px; align-items: center; position: relative; overflow-wrap: anywhere; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 var(--mono); text-transform: lowercase; overflow-x: clip; }
+  #page { max-width: 480px; margin: 0 auto; padding: 18px 18px 48px; }
+  header { display: flex; align-items: center; gap: 8px; position: relative; z-index: 1; }
+  h1 { font-size: 20px; font-weight: 500; line-height: 44px; margin: 0 auto 0 0; }
+  h2 { font-size: 22px; font-weight: 500; line-height: 1.3; margin: 0; }
+  h3 { font-size: 15px; font-weight: 500; margin: 0; }
+  section > h3, .head { margin-top: 24px; }
+  .head { flex-wrap: wrap; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px; }
+  .soft { color: var(--soft); margin: 0; }
+ 
+  .editing #openSettings { display: none; }
+  .editing header, body:has(#setup:not([hidden])) header { margin-bottom: 18px; }
+ 
+  /* the lily is 88 characters wide; --w is the width it is drawn at */
+  #lily { --w: min(100vw, 480px); margin: 20px -18px 20px; overflow: hidden; white-space: pre; user-select: none; -webkit-user-select: none; font: calc(var(--w) / 52.8)/1.108 var(--mono); text-transform: none; }
+  #lily b { font-weight: 400; color: #d98ba3; } #lily i { font-style: normal; color: #e3a7b8; } #lily u { text-decoration: none; color: #d3a9b1; }
+  #hero { position: relative; }
+  .in #lily { --w: 214px; position: absolute; right: 0; top: 4px; margin: 0 -18px 0 0; }
+  .in #hero { min-height: 192px; display: flex; flex-direction: column; justify-content: center; }
+  body:not(.in) #day, .editing #hero, body:has(#setup:not([hidden])) #hero { display: none; }
+  #day { position: relative; margin: 0; }
+  #day strong { display: block; font-size: 52px; font-weight: 500; line-height: 1.05; letter-spacing: -2px; }
+ 
+  #overview { width: 100%; border-collapse: collapse; margin: 0 0 18px; }
+  #overview th { font-weight: 400; color: var(--soft); text-align: right; padding: 0 0 4px; font-size: 13px; }
+  #overview td { border-top: 1px solid var(--line); padding: 8px 0; text-align: right; white-space: nowrap; }
+  #overview th:first-child, #overview td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  #overview td:first-child { font-weight: 500; }
+  #overview .bar { color: var(--pink); }
+ 
+  #people { display: grid; gap: 16px; }
+  .card, form { background: var(--panel); padding: 18px; min-width: 0; }
+  .rule { display: flex; gap: 12px; min-height: 38px; align-items: center; position: relative; overflow-wrap: anywhere; }
   .rule input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .rule input:disabled { cursor: default; }
   .rule span:first-of-type { white-space: pre; flex: none; }
   .rule span:first-of-type::before { content: "[ ]"; }
-  .rule input:checked + span { color: var(--pink); }
+  .rule input:checked + span { color: var(--pink); font-weight: 500; }
   .rule input:checked + span::before { content: "[x]"; }
   .rule input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
-  button { font: inherit; color: inherit; text-transform: inherit; cursor: pointer; border: 0; background: none; padding: 0; min-height: 44px; border-radius: 0; }
+ 
+  .grid { display: grid; grid-template-columns: 26px repeat(15, minmax(0, 1fr)); gap: 3px 2px; margin: 8px 0 10px; align-items: center; }
+  .grid span { font-size: 13px; color: var(--soft); }
+  .grid button { min-height: 0; height: 28px; padding: 0; border: 0; background: none; color: var(--soft); line-height: 28px; }
+  .grid .full { background: var(--tint); color: var(--pink); font-weight: 500; }
+  .grid .part { color: var(--pink); }
+  .grid .missed { color: var(--ink); }
+  .grid .now { color: var(--ink); font-weight: 500; box-shadow: inset 0 0 0 1px var(--ink); }
+  .grid .open { box-shadow: inset 0 0 0 2px var(--pink); }
+  .grid button:disabled { cursor: default; opacity: .75; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; color: var(--soft); margin: 0; }
+  .legend b { font-weight: 500; color: var(--pink); }
+ 
+  button { font: inherit; color: var(--ink); text-transform: inherit; cursor: pointer; border: 1px solid var(--line); background: none; padding: 0 12px; min-height: 40px; border-radius: 0; }
+  button.main { background: var(--pink); border-color: var(--pink); color: #fff; }
   button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .key::before { content: "["; } .key::after { content: "]"; }
-  .key { color: var(--soft); } .key.main { color: var(--pink); }
-  .actions { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 8px; }
-  .card textarea, form input, form textarea { display: block; width: 100%; font: 16px/1.5 "DM Mono", ui-monospace, Menlo, Consolas, monospace; color: inherit; background: none; border: 0; border-bottom: 1px dashed var(--faint); border-radius: 0; padding: 8px 0; margin: 6px 0 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .card textarea, form input, form textarea { display: block; width: 100%; font: 16px/1.5 var(--mono); color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 0; padding: 9px 11px; margin: 6px 0 0; resize: vertical; -webkit-appearance: none; appearance: none; }
+  form input { min-height: 44px; }
   ::placeholder { color: var(--soft); opacity: 1; }
-  form label { display: block; margin-top: 18px; color: var(--soft); }
-  form label input, form label textarea { color: var(--ink); }
-  .card + .card { margin-top: 22px; }
-  .peek { width: 100%; text-align: left; align-items: center; }
-  .card img { display: block; width: 100%; margin-top: 14px; }
-  .muted { color: var(--soft); margin: 4px 0 0; }
-  .note { margin: 10px 0 0; text-transform: none; overflow-wrap: anywhere; }
-  footer { margin-top: 34px; }
-  #message { color: var(--pink); margin: 0; } #message:not(:empty) { margin: 0 0 18px; }
+  form { max-width: 480px; margin: 0 auto; }
+  form label { display: block; margin-top: 16px; } form > label:first-child { margin-top: 0; }
+  .muted { color: var(--soft); margin: 8px 0 0; }
+  .card img { display: block; width: 100%; margin-top: 10px; }
+  .note { margin: 6px 0 0; text-transform: none; overflow-wrap: anywhere; }
+  #message { color: var(--pink); margin: 0; } #message:not(:empty) { margin: 0 0 16px; }
+ 
+  @media (min-width: 860px) {
+    #page { max-width: 1040px; padding: 28px 32px 64px; }
+    .in:not(.editing) #page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
+    header, #message, #people { grid-column: 1 / -1; }
+    .in #hero { min-height: 276px; }
+    .in #lily { --w: 310px; right: auto; left: 150px; top: -8px; margin: 0; -webkit-mask: linear-gradient(90deg, #000 78%, transparent); mask: linear-gradient(90deg, #000 78%, transparent); }
+    #day strong { font-size: 76px; letter-spacing: -4px; }
+    #overview { align-self: center; margin: 0; font-size: 17px; }
+    #overview th { font-size: 14px; }
+    #overview td { padding: 12px 0; }
+    #people { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+    .card { padding: 26px; }
+    body:not(.in) #lily { --w: 480px; width: 480px; margin: 10px auto 20px; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div id="page">
-<header><h1>75rats</h1></header>
+<header>
+  <h1>75rats</h1>
+  <button id="openSettings" hidden>my rules</button>
+  <button id="signOut" hidden>sign out</button>
+</header>
+<div id="hero">
 <pre id="lily" aria-hidden="true">                                         <b>o</b>
                                          <b>|</b>
                                          <b>|</b>
@@ -101,25 +145,28 @@
                             <b>"""--\\-"""</b>     <i>'%'</i><b>/</b>                       <u>\\\</u>             <i>'</i>
                                    <b>\\-___--</b><i>'%'</i>                          <u>\\</u>
                                            <i>*</i>                            <u>\\\</u></pre>
+<p id="day"></p>
+</div>
+<table id="overview" hidden></table>
 <p id="message" role="status"></p>
-
+ 
 <form id="setup" hidden>
   <h2>Connect this browser</h2>
   <label>Firebase config <textarea name="config" rows="9" spellcheck="false" autocapitalize="off" required placeholder="paste the whole block here"></textarea></label>
   <p class="muted">Saved only in this browser. If someone sent you a setup link, open that instead.</p>
-  <div class="actions"><button class="key main">Connect</button></div>
+  <div class="actions"><button class="main">Connect</button></div>
 </form>
-
+ 
 <form id="login" hidden>
   <label>Email <input name="email" type="email" autocomplete="username" required></label>
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
   <div class="actions">
-    <button class="key main">Sign in</button>
-    <button type="button" class="key" id="reset">Set or reset password</button>
-    <button type="button" class="key" id="forget">Change Firebase config</button>
+    <button class="main">Sign in</button>
+    <button type="button" id="reset">Set or reset password</button>
+    <button type="button" id="forget">Change Firebase config</button>
   </div>
 </form>
-
+ 
 <form id="settings" hidden>
   <h2>My challenge</h2>
   <label>Name <input name="name" maxlength="30" required></label>
@@ -127,38 +174,34 @@
   <label>Daily rules, one per line <textarea name="rules" rows="7" required></textarea></label>
   <p class="muted">New rules apply from today. Days you already logged keep their old rules.</p>
   <div class="actions">
-    <button class="key main">Save</button>
-    <button type="button" class="key" id="cancel">Cancel</button>
-    <button type="button" class="key" id="copyLink">Copy setup link</button>
+    <button class="main">Save</button>
+    <button type="button" id="cancel">Cancel</button>
+    <button type="button" id="copyLink">Copy setup link</button>
   </div>
 </form>
-
+ 
 <main id="people"></main>
-<footer class="actions">
-  <button id="openSettings" class="key" hidden>my rules</button>
-  <button id="signOut" class="key" hidden>sign out</button>
-</footer>
 </div>
-
+ 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, doc, onSnapshot, setDoc, getDoc, deleteDoc }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
+ 
 const LENGTH = 75;
 const DEFAULT_START = "2027-01-01";
 const DEFAULT_RULES = ["Move for 45 minutes", "Eat to my plan", "Drink my water goal", "Read 10 pages", "5 minutes of quiet time"];
-
+ 
 const $ = id => document.getElementById(id);
-
+ 
 // The Firebase config is never in this file. Each browser keeps its own copy, which comes
 // from the setup form or from a private link ending in #setup=... Browsers don't send the
 // part after # to the web server, so GitHub never receives it.
 const CONFIG_KEY = "75rats-config";
 const FIELDS = ["apiKey", "authDomain", "projectId", "appId"];
-
+ 
 function parseConfig(text) {
   const config = {};
   for (const field of FIELDS) {
@@ -192,19 +235,18 @@ const linked = configFromLink();
 const saved = parseConfig(localStorage.getItem(CONFIG_KEY) || "");
 const firebaseConfig = saved || linked || await askForConfig();   // a link never replaces a saved config
 localStorage.setItem(CONFIG_KEY, JSON.stringify(firebaseConfig));
-
+ 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-
+ 
 const people = {};      // uid -> { name, start, rules }
 const days = {};        // uid -> { "2027-01-01": { items, note, photo } }
 const openDay = {};     // uid -> date being looked at (today if empty)
 const photos = {};      // photos opened since the page loaded
-const friendOpen = {};  // uid -> true while that friend's details are open
 let me = null;
 let listeners = [];
-
+ 
 // Dates are "YYYY-MM-DD" text in each person's own time zone.
 const today = () => {
   const d = new Date();
@@ -213,7 +255,7 @@ const today = () => {
 const addDays = (date, n) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const pretty = date => new Date(date + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-
+ 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -221,13 +263,13 @@ function el(tag, props = {}, ...children) {
 }
 function say(text = "") { $("message").textContent = text; }
 function failed(error) { console.error(error); say("That didn't work: " + (error.code || error.message)); }
-
+ 
 // A logged day keeps the rules it was logged with. An unlogged day uses the current rules.
 function itemsFor(uid, date) {
   return days[uid]?.[date]?.items || people[uid].rules.map(text => ({ text, done: false }));
 }
 const isFull = (uid, date) => itemsFor(uid, date).every(item => item.done);
-
+ 
 // Missed days: the streak goes back to 0, but the 75 days carry on.
 function stats(uid) {
   let full = 0, streak = 0;
@@ -239,13 +281,13 @@ function stats(uid) {
   }
   return { full, streak };
 }
-
+ 
 function saveDay(date, change) {
   const old = days[me]?.[date];
   const day = { items: itemsFor(me, date), note: old?.note || "", photo: old?.photo || 0, ...change };
   return setDoc(doc(db, "people", me, "days", date), day).catch(failed);
 }
-
+ 
 // Photos are shrunk before upload, which also strips the location saved inside them.
 async function shrink(file) {
   const image = await createImageBitmap(file);
@@ -258,27 +300,27 @@ async function shrink(file) {
   }
   throw new Error("this photo is too big");
 }
-
+ 
 function photoArea(uid, date, canEdit) {
   const version = days[uid]?.[date]?.photo;   // changes whenever the photo does
   const key = uid + date + version;
   const ref = doc(db, "people", uid, "photos", date);
   const row = el("div", { className: "actions" });
   if (version && !photos[key]) {
-    const show = el("button", { className: "key", textContent: "Show photo" });
+    const show = el("button", { textContent: "Show photo" });
     show.onclick = async () => {
       try { photos[key] = (await getDoc(ref)).data()?.data; render(); } catch (error) { failed(error); }
     };
     row.append(show);
   }
   if (version && photos[key]) {
-    const hide = el("button", { className: "key", textContent: "Hide photo" });
+    const hide = el("button", { textContent: "Hide photo" });
     hide.onclick = () => { delete photos[key]; render(); };
     row.append(hide);
   }
   if (canEdit) {
     const file = el("input", { type: "file", accept: "image/*", hidden: true });
-    const add = el("button", { className: "key", textContent: version ? "Replace photo" : "Add photo" });
+    const add = el("button", { textContent: version ? "Replace photo" : "Add photo" });
     add.onclick = () => file.click();
     file.onchange = async () => {
       if (!file.files[0]) return;
@@ -291,7 +333,7 @@ function photoArea(uid, date, canEdit) {
     };
     row.append(file, add);
     if (version) {
-      const remove = el("button", { className: "key", textContent: "Delete photo" });
+      const remove = el("button", { textContent: "Delete photo" });
       remove.onclick = async () => {
         try { await deleteDoc(ref); await saveDay(date, { photo: 0 }); } catch (error) { failed(error); }
       };
@@ -300,92 +342,109 @@ function photoArea(uid, date, canEdit) {
   }
   return photos[key] && version ? [el("img", { src: photos[key], alt: "Photo for " + pretty(date) }), row] : [row];
 }
-
+ 
 // One character per day: x full, / part, - missed, @ today, . still to come.
 function mark(uid, date) {
   if (date > today()) return [".", "", "to come"];
   const done = itemsFor(uid, date).filter(item => item.done).length;
-  if (isFull(uid, date)) return ["x", "", "full"];
-  if (date === today()) return ["@", "now", "today"];
-  return done ? ["/", "", "part done"] : ["-", "missed", "missed"];
+  const now = date === today() ? " now" : "";
+  if (isFull(uid, date)) return ["x", "full" + now, "full"];
+  if (now) return ["@", "now", "today"];
+  return done ? ["/", "part", "part done"] : ["-", "missed", "missed"];
 }
-
+const doneToday = uid => {
+  const items = itemsFor(uid, today());
+  return [items.filter(item => item.done).length, items.length];
+};
+const lastDay = uid => addDays(people[uid].start, LENGTH - 1);
+ 
+// The big number at the top, and the two of you compared.
+function renderTop(uids) {
+  const mine = people[me];
+  if (mine) {
+    const day = daysBetween(mine.start, today()) + 1;
+    const [above, big, below] = day < 1 ? ["starts in", 1 - day, day === 0 ? "day" : "days"]
+      : day > LENGTH ? ["all", LENGTH, "days over"] : ["day", day, `of ${LENGTH}`];
+    $("day").replaceChildren(el("span", { textContent: above }), el("strong", { textContent: big }), el("span", { textContent: below }));
+  } else $("day").replaceChildren();
+  $("overview").hidden = !uids.length || !$("settings").hidden;
+  $("overview").replaceChildren(
+    el("tr", {}, ...["", "today", "full days", "streak"].map(text => el("th", { textContent: text }))),
+    ...uids.map(uid => {
+      const person = people[uid];
+      const { full, streak } = stats(uid);
+      const [done, all] = doneToday(uid);
+      const now = today() < person.start ? "not yet" : today() > lastDay(uid) ? "finished"
+        : [el("span", { className: "bar", textContent: all <= 6 ? `[${"x".repeat(done)}${"-".repeat(all - done)}] ` : "" }), `${done}/${all}`];
+      return el("tr", {}, el("td", { textContent: person.name }), el("td", {}, ...[now].flat()),
+        el("td", { textContent: full }), el("td", { textContent: streak }));
+    }));
+}
+ 
 function card(uid) {
   const person = people[uid];
   const mine = uid === me;
-  const last = addDays(person.start, LENGTH - 1);
+  const last = lastDay(uid);
   let date = openDay[uid] || today();
   if (date < person.start) date = person.start;
   if (date > last) date = last;
-  const { full, streak } = stats(uid);
   const started = person.start <= today();
   const canEdit = mine && date <= today();
   const items = itemsFor(uid, date);
-  const node = el("section", { className: "card" });
-
-  if (!mine) {
-    const now = itemsFor(uid, today());
-    const done = now.filter(item => item.done).length;
-    const bar = now.length <= 8 ? `[${"x".repeat(done)}${"-".repeat(now.length - done)}] ` : "";
-    const over = today() > last;
-    const peek = el("button", { className: "row peek" },
-      el("span", { textContent: person.name }),
-      el("span", { textContent: !started ? `starts ${pretty(person.start)}` : over ? `${full} of ${LENGTH} full` : `${bar}${done} of ${now.length} today` }));
-    peek.setAttribute("aria-expanded", String(!!friendOpen[uid]));
-    peek.onclick = () => { friendOpen[uid] = !friendOpen[uid]; render(); };
-    node.append(peek);
-    if (!friendOpen[uid]) return node;
+  const isToday = date === today();
+  const node = el("section", { className: "card" }, el("h2", { textContent: person.name }));
+ 
+  const head = el("div", { className: "head", style: "margin-top: 8px" },
+    el("h3", { textContent: !started ? `starts ${pretty(person.start)}` : isToday ? "today" : `day ${daysBetween(person.start, date) + 1}, ${new Date(date + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })}` }));
+  if (isToday) head.append(el("span", { className: "soft", textContent: pretty(date) }));
+  else if (started && today() <= last) {
+    const back = el("button", { textContent: "back to today" });
+    back.onclick = () => { openDay[uid] = null; render(); };
+    head.append(back);
   }
-
-  node.append(el("div", { className: "row" },
-    el("span", { textContent: `${mine ? person.name + ", " : ""}day ${daysBetween(person.start, date) + 1}` }),
-    el("span", { textContent: started ? `${full} full, ${streak} in a row` : `starts ${pretty(person.start)}` })));
-
-  const grid = el("div", { className: "grid" });
-  for (let i = 0; i < LENGTH; i++) {
-    const d = addDays(person.start, i);
-    const [sign, look, meaning] = mark(uid, d);
-    const cell = el("button", { className: look + (d === date && d !== today() ? " open" : ""), textContent: sign, disabled: d > today() });
-    cell.setAttribute("aria-label", `day ${i + 1}, ${pretty(d)}, ${meaning}`);
-    cell.onclick = () => { openDay[uid] = d === today() ? null : d; render(); };
-    grid.append(cell);
-  }
-  node.append(grid);
-
-  if (started && date !== today()) {
-    const line = el("div", { className: "row", style: "align-items: center" }, el("span", { className: "muted", textContent: pretty(date) }));
-    if (today() <= last) {
-      const back = el("button", { className: "key", textContent: "back to today" });
-      back.onclick = () => { openDay[uid] = null; render(); };
-      line.append(back);
-    }
-    node.append(line);
-  }
-
+  node.append(head);
+ 
   items.forEach((item, i) => {
     const box = el("input", { type: "checkbox", checked: item.done, disabled: !canEdit });
     box.onchange = () => saveDay(date, { items: items.map((x, j) => j === i ? { ...x, done: box.checked } : x) });
     node.append(el("label", { className: "rule" }, box, el("span"), el("span", { textContent: item.text })));
   });
-
+ 
+  // Each row of the map starts with the number of its first day.
+  const grid = el("div", { className: "grid" });
+  for (let i = 0; i < LENGTH; i++) {
+    if (i % 15 === 0) grid.append(el("span", { textContent: i + 1 }));
+    const d = addDays(person.start, i);
+    const [sign, look, meaning] = mark(uid, d);
+    const cell = el("button", { className: look + (d === date && !isToday && started ? " open" : ""), textContent: sign, title: `day ${i + 1}, ${pretty(d)}`, disabled: d > today() });
+    cell.setAttribute("aria-label", `day ${i + 1}, ${pretty(d)}, ${meaning}`);
+    cell.onclick = () => { openDay[uid] = d === today() ? null : d; render(); };
+    grid.append(cell);
+  }
+  node.append(el("h3", { textContent: `${LENGTH} days` }), grid,
+    el("p", { className: "legend" }, ...[["x", "full"], ["/", "part"], ["-", "missed"], ["@", "today"]].map(([sign, text]) =>
+      el("span", {}, el("b", { textContent: sign }), " " + text))));
+ 
   const note = days[uid]?.[date]?.note || "";
   if (canEdit) {
-    const area = el("textarea", { id: "note", rows: 2, maxLength: 500, value: note, placeholder: "note, your friend sees this" });
+    const area = el("textarea", { id: "note", rows: 2, maxLength: 500, value: note, placeholder: "how did it go?" });
     area.setAttribute("aria-label", "Note for the day");
     area.dataset.date = date;
     area.onchange = () => saveDay(date, { note: area.value.trim() });
-    node.append(area);
+    node.append(el("h3", { textContent: "note" }), area);
   } else if (note) {
-    node.append(el("p", { className: "note", textContent: "“" + note + "”" }));
+    node.append(el("h3", { textContent: "note" }), el("p", { className: "note", textContent: note }));
   }
-  node.append(...photoArea(uid, date, canEdit));
+  if (canEdit || days[uid]?.[date]?.photo) node.append(el("h3", { textContent: "photo" }), ...photoArea(uid, date, canEdit));
   return node;
 }
-
+ 
 function render() {
+  // People appear once their days have loaded, so nothing can be ticked over saved progress.
   // Keep a half-written note if the friend checks something off meanwhile.
   const typing = document.activeElement?.id === "note" ? document.activeElement : null;
-  const uids = Object.keys(people).sort((a, b) => (b === me) - (a === me));
+  const uids = Object.keys(people).filter(uid => days[uid]).sort((a, b) => (b === me) - (a === me));
+  renderTop(uids);
   $("people").replaceChildren(...uids.map(card));
   const note = $("note");
   if (typing && note?.dataset.date === typing.dataset.date) {
@@ -395,7 +454,7 @@ function render() {
     note.setSelectionRange(selectionStart, selectionEnd);
   }
 }
-
+ 
 function showSettings(open) {
   const form = $("settings");
   const mine = people[me];
@@ -407,8 +466,10 @@ function showSettings(open) {
   form.hidden = !open;
   $("cancel").hidden = !mine;
   $("people").hidden = open;
+  $("overview").hidden = open || !Object.keys(people).length;
+  document.body.classList.toggle("editing", open);
 }
-
+ 
 $("settings").onsubmit = async event => {
   event.preventDefault();
   const form = event.target;
@@ -426,7 +487,7 @@ $("settings").onsubmit = async event => {
     showSettings(false);
   } catch (error) { failed(error); }
 };
-
+ 
 $("login").onsubmit = event => {
   event.preventDefault();
   say();
@@ -446,13 +507,15 @@ $("copyLink").onclick = () => {
 $("openSettings").onclick = () => showSettings(true);
 $("cancel").onclick = () => showSettings(false);
 $("signOut").onclick = () => signOut(auth);
-
+ 
 onAuthStateChanged(auth, user => {
   listeners.forEach(stop => stop());
   listeners = [];
-  for (const store of [people, days, openDay, photos, friendOpen]) for (const key in store) delete store[key];
+  for (const store of [people, days, openDay, photos]) for (const key in store) delete store[key];
   me = user?.uid || null;
   $("login").hidden = !!user;
+  document.body.classList.toggle("in", !!user);
+  document.body.classList.remove("editing");
   $("signOut").hidden = $("openSettings").hidden = !user;
   $("settings").hidden = true;
   $("people").hidden = false;
@@ -460,7 +523,7 @@ onAuthStateChanged(auth, user => {
   say();
   render();
   if (!user) return;
-
+ 
   let first = true;
   listeners.push(onSnapshot(collection(db, "people"), snap => {
     snap.forEach(person => {
@@ -477,7 +540,7 @@ onAuthStateChanged(auth, user => {
     render();
   }, failed));
 });
-
+ 
 // Roll over to the new day when the page is reopened or left open past midnight.
 let shownDay = today();
 const checkDay = () => { if (shownDay !== today()) { shownDay = today(); render(); } };
@@ -486,3 +549,4 @@ setInterval(checkDay, 60000);
 </script>
 </body>
 </html>
+ 

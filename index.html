@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>75rats</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 16px 60px; background: #f6f3ee; color: #26302b; font: 16px/1.45 system-ui, sans-serif; }
+  main, header, form { max-width: 900px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0 auto 0 0; }
+  h2 { font-size: 20px; margin: 0; }
+  #people { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+  .card, form { background: #fff; border: 1px solid #e2dcd2; border-radius: 14px; padding: 16px; }
+  form { max-width: 440px; }
+  .muted { color: #66706a; font-size: 14px; margin: 2px 0 12px; }
+  .rule { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid #eee9e0; }
+  .rule input { width: 22px; height: 22px; accent-color: #2f7d5b; flex: none; }
+  .grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; margin-top: 14px; }
+  .grid button { aspect-ratio: 1; min-width: 0; padding: 0; font-size: 9px; border: 0; border-radius: 4px; background: #ebe6dc; color: #26302b; }
+  .grid .full { background: #2f7d5b; color: #fff; }
+  .grid .part { background: #b9dcc9; }
+  .grid .missed { background: #efc3b4; }
+  .grid .open { outline: 2px solid #26302b; }
+  .grid button:disabled { color: #8b8f8a; }
+  form label { display: block; margin-top: 12px; font-weight: 600; }
+  form input, form textarea, .card textarea { width: 100%; font: inherit; padding: 9px; margin-top: 6px; border: 1px solid #bfb8ab; border-radius: 8px; }
+  button { font: inherit; cursor: pointer; border: 1px solid #bfb8ab; background: #fff; color: inherit; border-radius: 8px; padding: 7px 12px; }
+  button.main { background: #2f7d5b; border-color: #2f7d5b; color: #fff; }
+  .card img { display: block; width: 100%; border-radius: 10px; margin-top: 12px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  #message { max-width: 900px; margin: 0 auto 12px; color: #a3371c; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>75rats</h1>
+  <button id="openSettings" hidden>My rules</button>
+  <button id="signOut" hidden>Sign out</button>
+</header>
+<p id="message" role="status"></p>
+
+<form id="setup" hidden>
+  <h2>Connect this browser</h2>
+  <label>Firebase config <textarea name="config" rows="9" spellcheck="false" required placeholder="Paste the whole firebaseConfig block"></textarea></label>
+  <p class="muted">Saved only in this browser. If someone sent you a setup link, open that instead.</p>
+  <div class="actions"><button class="main">Connect</button></div>
+</form>
+
+<form id="login" hidden>
+  <label>Email <input name="email" type="email" autocomplete="username" required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <div class="actions">
+    <button class="main">Sign in</button>
+    <button type="button" id="reset">Set or reset password</button>
+    <button type="button" id="forget">Change Firebase config</button>
+  </div>
+</form>
+
+<form id="settings" hidden>
+  <h2>My challenge</h2>
+  <label>Name <input name="name" maxlength="30" required></label>
+  <label>Start date <input name="start" type="date" required></label>
+  <label>Daily rules, one per line <textarea name="rules" rows="7" required></textarea></label>
+  <p class="muted">New rules apply from today. Days you already logged keep their old rules.</p>
+  <div class="actions">
+    <button class="main">Save</button>
+    <button type="button" id="cancel">Cancel</button>
+    <button type="button" id="copyLink">Copy setup link</button>
+  </div>
+</form>
+
+<main id="people"></main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, collection, doc, onSnapshot, setDoc, getDoc, deleteDoc }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const LENGTH = 75;
+const DEFAULT_START = "2027-01-01";
+const DEFAULT_RULES = ["Move for 45 minutes", "Eat to my plan", "Drink my water goal", "Read 10 pages", "5 minutes of quiet time"];
+
+const $ = id => document.getElementById(id);
+
+// The Firebase config is never in this file. Each browser keeps its own copy, which comes
+// from the setup form or from a private link ending in #setup=... Browsers don't send the
+// part after # to the web server, so GitHub never receives it.
+const CONFIG_KEY = "75rats-config";
+const FIELDS = ["apiKey", "authDomain", "projectId", "appId"];
+
+function parseConfig(text) {
+  const config = {};
+  for (const field of FIELDS) {
+    const value = text.match(new RegExp(field + `["']?\\s*:\\s*["']([^"']+)["']`))?.[1];
+    if (!value) return null;
+    config[field] = value;
+  }
+  return config;
+}
+function configFromLink() {
+  const code = location.hash.match(/^#setup=(.+)/)?.[1];
+  if (!code) return null;
+  history.replaceState(null, "", location.pathname);   // take it out of the address bar
+  try { return parseConfig(atob(code.replace(/-/g, "+").replace(/_/g, "/"))); } catch { return null; }
+}
+function askForConfig() {
+  $("setup").hidden = false;
+  return new Promise(resolve => {
+    $("setup").onsubmit = event => {
+      event.preventDefault();
+      const config = parseConfig(event.target.config.value);
+      if (!config) return say("Paste the whole block, including apiKey, authDomain, projectId and appId.");
+      say();
+      event.target.reset();
+      $("setup").hidden = true;
+      resolve(config);
+    };
+  });
+}
+const linked = configFromLink();
+const saved = parseConfig(localStorage.getItem(CONFIG_KEY) || "");
+const firebaseConfig = saved || linked || await askForConfig();   // a link never replaces a saved config
+localStorage.setItem(CONFIG_KEY, JSON.stringify(firebaseConfig));
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const people = {};      // uid -> { name, start, rules }
+const days = {};        // uid -> { "2027-01-01": { items, note, photo } }
+const openDay = {};     // uid -> date being looked at (today if empty)
+const photos = {};      // photos opened since the page loaded
+let me = null;
+let listeners = [];
+
+// Dates are "YYYY-MM-DD" text in each person's own time zone.
+const today = () => {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+};
+const addDays = (date, n) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const pretty = date => new Date(date + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+function say(text = "") { $("message").textContent = text; }
+function failed(error) { console.error(error); say("That didn't work: " + (error.code || error.message)); }
+
+// A logged day keeps the rules it was logged with. An unlogged day uses the current rules.
+function itemsFor(uid, date) {
+  return days[uid]?.[date]?.items || people[uid].rules.map(text => ({ text, done: false }));
+}
+const isFull = (uid, date) => itemsFor(uid, date).every(item => item.done);
+
+// Missed days: the streak goes back to 0, but the 75 days carry on.
+function stats(uid) {
+  let full = 0, streak = 0;
+  for (let i = 0; i < LENGTH; i++) {
+    const date = addDays(people[uid].start, i);
+    if (date > today()) break;
+    if (isFull(uid, date)) { full++; streak++; }
+    else if (date < today()) streak = 0;   // today doesn't break it until it's over
+  }
+  return { full, streak };
+}
+
+function saveDay(date, change) {
+  const old = days[me]?.[date];
+  const day = { items: itemsFor(me, date), note: old?.note || "", photo: old?.photo || 0, ...change };
+  return setDoc(doc(db, "people", me, "days", date), day).catch(failed);
+}
+
+// Photos are shrunk before upload, which also strips the location saved inside them.
+async function shrink(file) {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+  const canvas = el("canvas", { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  for (const quality of [0.8, 0.6, 0.4, 0.2]) {
+    const data = canvas.toDataURL("image/jpeg", quality);
+    if (data.length < 900000) return data;   // a Firestore document can hold 1 MiB
+  }
+  throw new Error("this photo is too big");
+}
+
+function photoArea(uid, date, canEdit) {
+  const version = days[uid]?.[date]?.photo;   // changes whenever the photo does
+  const key = uid + date + version;
+  const ref = doc(db, "people", uid, "photos", date);
+  const row = el("div", { className: "actions" });
+  if (version && !photos[key]) {
+    const show = el("button", { textContent: "Show photo" });
+    show.onclick = async () => {
+      try { photos[key] = (await getDoc(ref)).data()?.data; render(); } catch (error) { failed(error); }
+    };
+    row.append(show);
+  }
+  if (version && photos[key]) {
+    const hide = el("button", { textContent: "Hide photo" });
+    hide.onclick = () => { delete photos[key]; render(); };
+    row.append(hide);
+  }
+  if (canEdit) {
+    const file = el("input", { type: "file", accept: "image/*", hidden: true });
+    const add = el("button", { textContent: version ? "Replace photo" : "Add photo" });
+    add.onclick = () => file.click();
+    file.onchange = async () => {
+      if (!file.files[0]) return;
+      say("Saving photo…");
+      try {
+        await setDoc(ref, { data: await shrink(file.files[0]) });
+        say();
+        await saveDay(date, { photo: Date.now() });
+      } catch (error) { failed(error); }
+    };
+    row.append(file, add);
+    if (version) {
+      const remove = el("button", { textContent: "Delete photo" });
+      remove.onclick = async () => {
+        try { await deleteDoc(ref); await saveDay(date, { photo: 0 }); } catch (error) { failed(error); }
+      };
+      row.append(remove);
+    }
+  }
+  return photos[key] && version ? [el("img", { src: photos[key], alt: "Photo for " + pretty(date) }), row] : [row];
+}
+
+function card(uid) {
+  const person = people[uid];
+  const mine = uid === me;
+  const last = addDays(person.start, LENGTH - 1);
+  let date = openDay[uid] || today();
+  if (date < person.start) date = person.start;
+  if (date > last) date = last;
+  const { full, streak } = stats(uid);
+  const started = person.start <= today();
+  const canEdit = mine && date <= today();
+
+  const node = el("section", { className: "card" },
+    el("h2", { textContent: person.name + (mine ? " (you)" : "") }),
+    el("p", { className: "muted", textContent: started
+      ? `${full} of ${LENGTH} days complete · streak ${streak}`
+      : `Starts ${pretty(person.start)}` }),
+    el("strong", { textContent: `Day ${daysBetween(person.start, date) + 1} · ${date === today() ? "Today" : pretty(date)}` }));
+
+  const items = itemsFor(uid, date);
+  items.forEach((item, i) => {
+    const box = el("input", { type: "checkbox", checked: item.done, disabled: !canEdit });
+    box.onchange = () => saveDay(date, { items: items.map((x, j) => j === i ? { ...x, done: box.checked } : x) });
+    node.append(el("label", { className: "rule" }, box, item.text));
+  });
+
+  const note = days[uid]?.[date]?.note || "";
+  if (canEdit) {
+    const area = el("textarea", { id: "note", rows: 2, maxLength: 500, value: note, placeholder: "Note for the day (your friend sees this)" });
+    area.dataset.date = date;
+    area.onchange = () => saveDay(date, { note: area.value.trim() });
+    node.append(area);
+  } else if (note) {
+    node.append(el("p", { textContent: "“" + note + "”" }));
+  }
+
+  node.append(...photoArea(uid, date, canEdit));
+
+  const grid = el("div", { className: "grid" });
+  for (let i = 0; i < LENGTH; i++) {
+    const d = addDays(person.start, i);
+    const done = itemsFor(uid, d).filter(x => x.done).length;
+    const state = d > today() ? "" : isFull(uid, d) ? "full" : done ? "part" : d < today() ? "missed" : "";
+    const cell = el("button", { className: state + (d === date ? " open" : ""), textContent: i + 1, title: pretty(d), disabled: d > today() });
+    cell.onclick = () => { openDay[uid] = d === today() ? null : d; render(); };
+    grid.append(cell);
+  }
+  node.append(grid);
+  return node;
+}
+
+function render() {
+  // Keep a half-written note if the friend checks something off meanwhile.
+  const typing = document.activeElement?.id === "note" ? document.activeElement : null;
+  const uids = Object.keys(people).sort((a, b) => (b === me) - (a === me));
+  $("people").replaceChildren(...uids.map(card));
+  const note = $("note");
+  if (typing && note?.dataset.date === typing.dataset.date) {
+    const { value, selectionStart, selectionEnd } = typing;
+    note.value = value;
+    note.focus();
+    note.setSelectionRange(selectionStart, selectionEnd);
+  }
+}
+
+function showSettings(open) {
+  const form = $("settings");
+  const mine = people[me];
+  if (open) {
+    form.name.value = mine?.name || "";
+    form.start.value = mine?.start || DEFAULT_START;
+    form.rules.value = (mine?.rules || DEFAULT_RULES).join("\n");
+  }
+  form.hidden = !open;
+  $("cancel").hidden = !mine;
+  $("people").hidden = open;
+}
+
+$("settings").onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target;
+  const rules = [...new Set(form.rules.value.split("\n").map(r => r.trim()).filter(Boolean))];
+  if (!rules.length) return say("Add at least one rule.");
+  say();
+  try {
+    // If today is already logged, move it to the new rules and keep matching ticks.
+    const logged = days[me]?.[today()];
+    if (logged) {
+      const done = new Set(logged.items.filter(x => x.done).map(x => x.text));
+      await setDoc(doc(db, "people", me, "days", today()), { ...logged, items: rules.map(text => ({ text, done: done.has(text) })) });
+    }
+    await setDoc(doc(db, "people", me), { name: form.name.value.trim(), start: form.start.value, rules });
+    showSettings(false);
+  } catch (error) { failed(error); }
+};
+
+$("login").onsubmit = event => {
+  event.preventDefault();
+  say();
+  signInWithEmailAndPassword(auth, event.target.email.value, event.target.password.value).catch(failed);
+};
+$("reset").onclick = () => {
+  const email = $("login").email.value;
+  if (!email) return say("Type your email first.");
+  sendPasswordResetEmail(auth, email).then(() => say("If that account exists, an email is on its way. Check spam too.")).catch(failed);
+};
+$("forget").onclick = () => { localStorage.removeItem(CONFIG_KEY); location.reload(); };
+$("copyLink").onclick = () => {
+  const code = btoa(JSON.stringify(firebaseConfig)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  navigator.clipboard.writeText(location.origin + location.pathname + "#setup=" + code)
+    .then(() => say("Setup link copied. Send it privately.")).catch(failed);
+};
+$("openSettings").onclick = () => showSettings(true);
+$("cancel").onclick = () => showSettings(false);
+$("signOut").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  listeners.forEach(stop => stop());
+  listeners = [];
+  for (const store of [people, days, openDay, photos]) for (const key in store) delete store[key];
+  me = user?.uid || null;
+  $("login").hidden = !!user;
+  $("signOut").hidden = $("openSettings").hidden = !user;
+  $("settings").hidden = true;
+  $("people").hidden = false;
+  $("login").password.value = "";
+  say();
+  render();
+  if (!user) return;
+
+  let first = true;
+  listeners.push(onSnapshot(collection(db, "people"), snap => {
+    snap.forEach(person => {
+      const uid = person.id;
+      const isNew = !people[uid];
+      people[uid] = person.data();
+      if (isNew) listeners.push(onSnapshot(collection(db, "people", uid, "days"), list => {
+        days[uid] = Object.fromEntries(list.docs.map(d => [d.id, d.data()]));
+        render();
+      }, failed));
+    });
+    if (first && !people[me]) showSettings(true);
+    first = false;
+    render();
+  }, failed));
+});
+
+// Roll over to the new day when the page is reopened or left open past midnight.
+let shownDay = today();
+const checkDay = () => { if (shownDay !== today()) { shownDay = today(); render(); } };
+document.addEventListener("visibilitychange", checkDay);
+setInterval(checkDay, 60000);
+</script>
+</body>
+</html>

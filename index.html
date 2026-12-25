@@ -6,6 +6,11 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7e3e4">
 <title>75rats</title>
+<link rel="icon" type="image/png" href="icon-tab.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="75rats">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap">
@@ -171,8 +176,8 @@
  
 <form id="setup" hidden>
   <h2>Connect this browser</h2>
-  <label>Firebase config <textarea name="config" rows="9" spellcheck="false" autocapitalize="off" required placeholder="paste the whole block here"></textarea></label>
-  <p class="muted">Saved only in this browser. If someone sent you a setup link, open that instead.</p>
+  <label>Firebase config or setup link <textarea name="config" rows="9" spellcheck="false" autocapitalize="off" required placeholder="paste it here"></textarea></label>
+  <p class="muted">Saved only on this device. The home screen app and the browser each need it once. To copy the link, open "my rules" where you're already signed in.</p>
   <div class="actions"><button class="main">Connect</button></div>
 </form>
  
@@ -234,19 +239,23 @@ function parseConfig(text) {
   }
   return config;
 }
-function configFromLink() {
-  const code = location.hash.match(/^#setup=(.+)/)?.[1];
+function parseLink(text) {
+  const code = text.match(/#setup=([\w-]+)/)?.[1];
   if (!code) return null;
-  history.replaceState(null, "", location.pathname);   // take it out of the address bar
   try { return parseConfig(atob(code.replace(/-/g, "+").replace(/_/g, "/"))); } catch { return null; }
+}
+function configFromLink() {
+  const config = parseLink(location.hash);
+  if (location.hash.startsWith("#setup=")) history.replaceState(null, "", location.pathname);   // take it out of the address bar
+  return config;
 }
 function askForConfig() {
   $("setup").hidden = false;
   return new Promise(resolve => {
     $("setup").onsubmit = event => {
       event.preventDefault();
-      const config = parseConfig(event.target.config.value);
-      if (!config) return say("Paste the whole block, including apiKey, authDomain, projectId and appId.");
+      const config = parseLink(event.target.config.value) || parseConfig(event.target.config.value);
+      if (!config) return say("Paste the whole setup link, or the whole block with apiKey, authDomain, projectId and appId.");
       say();
       event.target.reset();
       $("setup").hidden = true;
